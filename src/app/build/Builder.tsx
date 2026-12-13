@@ -1,0 +1,156 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Basket, type Piece } from "@/components/Basket";
+import { Figure } from "@/components/Figure";
+import { rupees } from "@/lib/money";
+
+type Size = { code: string; name: string; price_paise: number; capacity: number };
+type Category = { id: number; name: string };
+type Item = { id: number; category_id: number; name: string; slot_weight: number; figure_kind: string; figure_color: string };
+type Entry = { uid: number; itemId: number; leaving: boolean; fresh: boolean };
+
+const STORE = "vb-basket";
+
+export function Builder({ sizes, categories, items, initialSize }: { sizes: Size[]; categories: Category[]; items: Item[]; initialSize?: string }) {
+  const router = useRouter();
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const [sizeCode, setSizeCode] = useState<string | null>(initialSize ?? null);
+  const [cat, setCat] = useState(categories[0]?.id ?? 0);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const uid = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Keep the basket if they step away and come back
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORE) ?? "null") as { size: string; items: number[] } | null;
+      if (saved && !initialSize) setSizeCode(saved.size);
+      if (saved) setEntries(saved.items.filter((id) => byId.has(id)).map((itemId) => ({ uid: ++uid.current, itemId, leaving: false, fresh: false })));
+    } catch { /* ignore */ }
+  }, [byId, initialSize]);
+  useEffect(() => {
+    if (!sizeCode) return;
+    try { sessionStorage.setItem(STORE, JSON.stringify({ size: sizeCode, items: entries.filter((e) => !e.leaving).map((e) => e.itemId) })); } catch { /* private mode */ }
+  }, [sizeCode, entries]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  const size = sizes.find((s) => s.code === sizeCode);
+  const live = entries.filter((e) => !e.leaving);
+  const qty = new Map<number, number>();
+  live.forEach((e) => qty.set(e.itemId, (qty.get(e.itemId) ?? 0) + 1));
+  const used = live.reduce((n, e) => n + (byId.get(e.itemId)?.slot_weight ?? 1), 0);
+  const cap = size?.capacity ?? 0;
+
+  const add = (id: number) => {
+    const w = byId.get(id)?.slot_weight ?? 1;
+    if (used + w > cap) return;
+    setEntries((cur) => [...cur, { uid: ++uid.current, itemId: id, leaving: false, fresh: true }]);
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  const remove = (id: number) => {
+    setEntries((cur) => {
+      const last = [...cur].reverse().find((e) => e.itemId === id && !e.leaving);
+      return last ? cur.map((e) => (e === last ? { ...e, leaving: true } : e)) : cur;
+    });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setEntries((cur) => cur.filter((e) => !e.leaving).map((e) => ({ ...e, fresh: false }))), 700);
+  };
+
+  const pieces: Piece[] = entries.map((e) => {
+    const it = byId.get(e.itemId)!;
+    return { uid: e.uid, kind: it.figure_kind, color: it.figure_color, big: it.slot_weight > 1, leaving: e.leaving, fresh: e.fresh };
+  });
+
+  const goOn = () => {
+    if (!size || used === 0) return;
+    const list = [...qty.entries()].map(([id, q]) => `${id}.${q}`).join(",");
+    router.push(`/request?size=${size.code}&items=${list}`);
+  };
+
+  if (!size) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 pb-16 pt-6">
+        <h1 className="font-display text-[40px] leading-tight text-plum">Start with a size</h1>
+        <p className="mt-2 text-[16px] text-muted">Each size holds a set number of items. You&apos;ll fill it next.</p>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          {sizes.map((s, i) => (
+            <button key={s.code} onClick={() => { setSizeCode(s.code); setEntries([]); }} className="anim-in rounded-2xl border-2 border-line bg-white p-5 text-left active:border-plum" style={{ animationDelay: `${i * 60}ms` }}>
+              <span className="block font-display text-[30px] font-semibold leading-none">{s.name}</span>
+              <span className="mt-2 block text-[19px] text-plum">{rupees(s.price_paise)}</span>
+              <span className="mt-1 block text-[14px] text-muted">Holds {s.capacity} items</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const catItems = items.filter((i) => i.category_id === cat);
+  const chips = (
+    <div role="tablist" aria-label="Categories" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pt-2 md:mx-0 md:px-0 md:pb-3">
+      {categories.map((c) => (
+        <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
+          className={`min-h-11 shrink-0 rounded-full border-[1.5px] px-4 text-[15px] ${cat === c.id ? "border-plum bg-plum text-white" : "border-[#D9CAD6] bg-white text-plum"}`}>
+          {c.name}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="mx-auto max-w-6xl md:grid md:grid-cols-[1fr_360px] md:gap-8 md:px-6 md:pt-8">
+      {/* Basket: sticky on phones so every tap shows the drop */}
+      <div className="sticky top-16 z-20 border-b border-line bg-cream/95 px-4 pb-2 pt-3 backdrop-blur md:static md:order-2 md:self-start md:rounded-3xl md:border md:bg-white md:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="font-display text-[22px] font-semibold leading-tight">Your {size.name} basket</p>
+            <button onClick={() => setSizeCode(null)} className="min-h-9 text-[14px] text-plum underline">Change size</button>
+          </div>
+          <p className="text-right text-[14px] text-muted"><span className="text-[18px] text-plum">{used}</span> / {cap} spaces</p>
+        </div>
+        <div className="md:hidden"><Basket pieces={pieces} scale={0.6} label={`Your basket with ${used} of ${cap} spaces filled`} /></div>
+        <div className="hidden md:block"><Basket pieces={pieces} label={`Your basket with ${used} of ${cap} spaces filled`} /></div>
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-plum-soft" role="progressbar" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={used}>
+          <div className="h-full rounded-full bg-plum transition-[width] duration-300" style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
+        </div>
+        <div className="md:hidden">{chips}</div>
+      </div>
+
+      <div className="md:order-1">
+        <div className="hidden md:block">{chips}</div>
+        <ul className="flex flex-col gap-2.5 px-4 pb-6 pt-3 md:grid md:grid-cols-2 md:px-0 md:pt-0">
+          {catItems.map((it) => {
+            const q = qty.get(it.id) ?? 0;
+            const full = used + it.slot_weight > cap;
+            return (
+              <li key={it.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-3 py-2.5">
+                <Figure kind={it.figure_kind} color={it.figure_color} size={40} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[16px] leading-snug">{it.name}</p>
+                  {it.slot_weight > 1 && <p className="text-[13px] text-mauve">Takes {it.slot_weight} spaces</p>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => remove(it.id)} disabled={q === 0} aria-label={`Remove one ${it.name}`}
+                    className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-[#D9CAD6] text-[22px] text-plum disabled:opacity-35">−</button>
+                  <span className="w-5 text-center text-[17px]" aria-live="polite">{q}</span>
+                  <button onClick={() => add(it.id)} disabled={full} aria-label={`Add one ${it.name}`}
+                    className="flex size-11 items-center justify-center rounded-full bg-plum text-[22px] text-white disabled:bg-line disabled:text-faint">+</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="bottom-bar z-20 border-t border-line bg-white px-4 pt-3 md:col-span-2 md:rounded-2xl md:border">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+          <div>
+            <p className="text-[18px] text-plum">{rupees(size.price_paise)}</p>
+            <p className="text-[13px] text-muted">{used === cap ? "Full and ready" : `${cap - used} spaces left`}</p>
+          </div>
+          <button onClick={goOn} disabled={used === 0} className="btn btn-primary flex-1 md:flex-none">Continue</button>
+        </div>
+      </div>
+    </div>
+  );
+}

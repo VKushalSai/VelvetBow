@@ -1,0 +1,11 @@
+const base = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+export const WhatsAppIcon = (p: { size?: number }) => (<svg {...base} width={p.size ?? 20} height={p.size ?? 20}><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12Z" /><path d="M9 9.5c.3 2 2 3.8 4.5 4.5l1.2-1.2 1.8.8-.4 1.6c-3.6.5-7.3-3.2-6.8-6.8l1.6-.4.8 1.8Z" /></svg>);
+export const PhoneIcon = (p: { size?: number }) => (<svg {...base} width={p.size ?? 20} height={p.size ?? 20}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>);
+export const BackIcon = () => (<svg {...base}><path d="M15 18l-6-6 6-6" /></svg>);
+export const CheckIcon = () => (<svg {...base}><path d="M5 12l5 5 9-10" /></svg>);
+export const StarIcon = ({ filled }: { filled: boolean }) => (<svg {...base} width={28} height={28} fill={filled ? "currentColor" : "none"}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z" /></svg>);
+export const MenuIcon = () => (<svg {...base}><path d="M4 7h16M4 12h16M4 17h16" /></svg>);
+export const BasketIcon = () => (<svg {...base}><path d="M3 10h18l-2 10H5Z" /><path d="M8 10l4-6 4 6" /></svg>);
+export const ListIcon = () => (<svg {...base}><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>);
+export const InboxIcon = () => (<svg {...base}><path d="M3 13l3-8h12l3 8v6H3Z" /><path d="M3 13h5l1 2h6l1-2h5" /></svg>);
+export const DotsIcon = () => (<svg {...base}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>);

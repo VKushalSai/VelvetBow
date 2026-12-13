@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum: #4E1A63;
+  --color-plum-deep: #2E0E3B;
+  --color-plum-soft: #F3E9F0;
+  --color-mauve: #8A5A7A;
+  --color-ink: #2B1A30;
+  --color-muted: #5A4A5F;
+  --color-faint: #8A7A8F;
+  --color-cream: #FBF7F2;
+  --color-line: #EDE2EA;
+  --color-gold: #B5832E;
+  --color-ok: #24613A;
+  --color-ok-soft: #E7F2EA;
+  --color-warn: #7A5200;
+  --color-warn-soft: #FFF4DB;
+  --color-alert: #9A3412;
+  --color-alert-soft: #FCE8E3;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid #B57AC9; outline-offset: 2px; }
+
+/* Inputs: 16px stops iOS from zooming in on focus */
+.field { width: 100%; border: 1px solid #D9CAD6; border-radius: 14px; padding: 14px; font-size: 16px; background: #fff; }
+.field:focus { border-color: var(--color-plum); outline: none; box-shadow: 0 0 0 3px #E9DDF0; }
+.label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--color-muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 16px; font-weight: 500; transition: transform .1s, background .2s; }
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--color-plum); color: #fff; }
+.btn-primary:disabled { background: #C9B4D3; }
+.btn-ghost { border: 1.5px solid var(--color-plum); color: var(--color-plum); background: transparent; }
+.btn-soft { background: var(--color-plum-soft); color: var(--color-plum); }
+
+/* Sticky bar that sits above the phone's home indicator */
+.bottom-bar { position: sticky; bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Basket animation */
+@keyframes vb-drop {
+  0% { transform: translateY(-240px) rotate(-30deg); opacity: 0 }
+  12% { opacity: 1 }
+  68% { transform: translateY(8px) rotate(6deg) }
+  84% { transform: translateY(-6px) rotate(-2deg) }
+  100% { transform: translateY(0) rotate(0) }
+}
+@keyframes vb-fall {
+  0% { transform: translate(0, 0) rotate(0) }
+  25% { transform: translate(14px, -40px) rotate(25deg) }
+  100% { transform: translate(140px, 300px) rotate(160deg); opacity: 0 }
+}
+@keyframes vb-fade-up { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+.anim-drop { animation: vb-drop .75s cubic-bezier(.2,.7,.3,1) both; }
+.anim-fall { animation: vb-fall .7s cubic-bezier(.4,0,.8,.6) forwards; }
+.anim-in { animation: vb-fade-up .5s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-drop, .anim-fall, .anim-in { animation: none !important; }
+  .anim-fall { opacity: 0; }
+}
