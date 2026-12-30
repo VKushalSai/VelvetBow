@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
-import { changeAction, ownerCancelAction, ownerNoteAction, stageAction } from "../../actions";
+import { changeAction, ownerCancelAction, ownerNoteAction, stageAction, testPayAction } from "../../actions";
 import { Note, useAct } from "../ui";
 import { PhoneIcon } from "@/components/Icons";
 import type { Stage } from "@/lib/orders";
 
 type O = { id: number; ref: string; status: string; rush: boolean; phoneOrder: boolean; title: string; who: string; customerPhone: string;
   recipientPhone: string | null; when: string; daysAway: number; address: string; paid: boolean; total: string; payBy: string;
-  items: string[]; card: string | null; note: string | null; ownerNote: string; payLink: string | null; changes: { id: number; text: string }[] };
+  items: string[]; card: string | null; note: string | null; ownerNote: string; payLink: string | null; testPay: boolean; changes: { id: number; text: string }[] };
 
 const STAGES: { key: Stage; label: string }[] = [
   { key: "prepping", label: "Prepping" }, { key: "arranging", label: "Arranging" }, { key: "shipping", label: "On the way" }, { key: "delivered", label: "Delivered" },
@@ -83,7 +83,11 @@ export function OrderCard({ o }: { o: O }) {
           {o.payLink && (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={copyLink} className="btn btn-soft min-h-10 text-[14px]">{copied ? "Copied" : "Copy payment link"}</button>
-              <a href={o.payLink} target="_blank" rel="noopener noreferrer" className="btn btn-soft min-h-10 text-[14px]">Open link</a>
+              {o.testPay ? (
+                <button type="button" disabled={pending} onClick={() => run(() => testPayAction(o.id))} className="btn min-h-10 border-2 border-dashed border-[#B8741A] bg-[#FFF4E0] text-[14px] text-[#8A5410]">Test pay · no money moves</button>
+              ) : (
+                <a href={o.payLink} target="_blank" rel="noopener noreferrer" className="btn btn-soft min-h-10 text-[14px]">Open link</a>
+              )}
             </div>
           )}
         </div>

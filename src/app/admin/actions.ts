@@ -5,7 +5,8 @@ import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
 import { sessionDb } from "@/lib/supabase/server";
-import { acceptOrder, createPhoneOrder, declineOrder, moveToStage, ownerCancel, resolveChange, type Stage } from "@/lib/orders";
+import { testPaymentsAllowed } from "@/lib/razorpay";
+import { recordPayment, acceptOrder, createPhoneOrder, declineOrder, moveToStage, ownerCancel, resolveChange, type Stage } from "@/lib/orders";
 import { toPaise } from "@/lib/money";
 
 // Every action re-checks the owner. Never trust that the page was reached legitimately.
@@ -55,6 +56,16 @@ export async function phoneOrderAction(_: ActionResult, f: FormData): Promise<Ac
     alreadyPaid: s(f, "pay") === "paid",
   });
   return r.ok ? done(["/admin/orders", "/admin/shopping"], `${r.ref} created.`) : { error: r.error };
+}
+
+// Test mode only: pretend the customer paid, exactly as the payment provider would report it.
+export async function testPayAction(orderId: number): Promise<ActionResult> {
+  await requireOwner();
+  if (!testPaymentsAllowed()) return { error: "Test payments are switched off." };
+  const { data: pay } = await adminDb().from("payments").select("provider_link_id, amount_paise, status").eq("order_id", id(orderId)).eq("status", "created").order("id", { ascending: false }).limit(1).maybeSingle();
+  if (!pay?.provider_link_id || !String(pay.provider_link_id).startsWith("plink_dev_")) return { error: "No test payment link on this order." };
+  await recordPayment(pay.provider_link_id, "pay_dev_" + Math.random().toString(36).slice(2, 10), pay.amount_paise);
+  return done(["/admin/orders", "/admin/shopping"], "Test payment recorded. The order is now Prepping.");
 }
 
 // ── Shopping list ─────────────────────────────────────────────────────

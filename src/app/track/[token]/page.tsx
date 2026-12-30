@@ -6,6 +6,7 @@ import { basketName, loadOrderByToken } from "@/lib/orders";
 import { getSettings } from "@/lib/catalog";
 import { cancellationTerms } from "@/lib/pricing";
 import { rupees } from "@/lib/money";
+import { testPaymentsAllowed } from "@/lib/razorpay";
 import { prettyDate, prettyDateTime } from "@/lib/dates";
 import { SiteHeader } from "@/components/SiteHeader";
 import { WHATSAPP_LINK, TEL_LINK, BUSINESS_PHONE_DISPLAY } from "@/lib/public-env";
@@ -76,10 +77,20 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
             <p className="text-[17px] leading-relaxed text-muted">{body[o.status]}</p>
 
             {o.status === "accepted" && !paid && o.payment_link_url && (
+              testPaymentsAllowed() && o.payment_link_url.includes("plink_dev_") ? (
+                <div>
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" disabled className="btn btn-primary w-full opacity-40 md:w-auto">Pay {rupees(o.total_paise)} securely</button>
+                    <a href={o.payment_link_url} className="btn w-full border-2 border-dashed border-[#B8741A] bg-[#FFF4E0] text-[#8A5410] md:w-auto">Test pay · no money moves</a>
+                  </div>
+                  <p className="mt-2 text-[13px] text-faint">Testing only: real payments are switched off. Tap Test pay to pretend you paid and see what happens next.</p>
+                </div>
+              ) : (
               <div>
                 <a href={o.payment_link_url} className="btn btn-primary w-full md:w-auto">Pay {rupees(o.total_paise)} securely</a>
                 <p className="mt-2 text-[13px] text-faint">UPI, cards and net banking through Razorpay.</p>
               </div>
+              )
             )}
             {o.status === "arranging" && <ChangeBox token={token} />}
             {o.status === "delivered" && !fb && <RateBox token={token} />}

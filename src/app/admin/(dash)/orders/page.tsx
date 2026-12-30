@@ -6,6 +6,7 @@ import { OrderCard } from "./OrderCard";
 import { OrdersTabs } from "./OrdersTabs";
 import { orderCounts } from "./counts";
 import { adminRef } from "@/lib/ref";
+import { testPaymentsAllowed } from "@/lib/razorpay";
 
 export default async function Orders() {
   const [counts, { data }] = await Promise.all([orderCounts(), adminDb().from("orders")
@@ -43,7 +44,7 @@ export default async function Orders() {
               when: `${prettyDate(o.delivery_date)}${o.delivery_slot ? ", " + o.delivery_slot : ""}`, daysAway: days,
               address: `${o.address_line}, ${o.pincode}`, paid: Boolean(o.paid_at), total: rupees(o.total_paise),
               payBy: o.pay_by ? prettyDate(o.pay_by) : "", items: o.order_items.map((i) => `${i.item_name}${i.qty > 1 ? " × " + i.qty : ""}`),
-              card: o.card_message, note: o.customer_note, ownerNote: o.owner_note ?? "", payLink: o.payment_link_url ?? null,
+              card: o.card_message, note: o.customer_note, ownerNote: o.owner_note ?? "", payLink: o.payment_link_url ?? null, testPay: testPaymentsAllowed() && Boolean(o.payment_link_url?.includes("plink_dev_")),
               changes: o.order_changes.filter((c) => c.status === "requested").map((c) => ({ id: c.id, text: c.request_text })),
             }} />
           );
