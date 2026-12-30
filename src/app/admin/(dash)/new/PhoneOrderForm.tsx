@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { phoneOrderAction, type ActionResult } from "../../actions";
 import { Note } from "../ui";
@@ -22,7 +22,7 @@ export function PhoneOrderForm({ options, today, rushBefore }: { options: { valu
   );
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => action(data)); }} className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-3 rounded-3xl bg-white p-5">
         <legend className="px-1 text-[16px] font-medium">Customer</legend>
         <label className="label">Name<input name="customerName" required className="field" /></label>

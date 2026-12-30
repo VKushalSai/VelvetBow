@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { submitRequest, type FormState } from "../actions";
 import { TEL_LINK, BUSINESS_PHONE_DISPLAY } from "@/lib/public-env";
@@ -7,8 +7,9 @@ import { TEL_LINK, BUSINESS_PHONE_DISPLAY } from "@/lib/public-env";
 export function RequestForm({ preset, size, items, minDate, minDateLabel }: { preset?: string; size?: string; items?: string; minDate: string; minDateLabel: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitRequest, {});
   const [msgLen, setMsgLen] = useState(0);
+  // Submitting by hand (not via the form's action) stops React from clearing the fields when the server finds a problem.
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => action(data)); }} className="flex flex-col gap-4">
       <input type="hidden" name="preset" value={preset ?? ""} />
       <input type="hidden" name="size" value={size ?? ""} />
       <input type="hidden" name="items" value={items ?? ""} />

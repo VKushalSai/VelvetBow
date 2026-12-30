@@ -1,12 +1,12 @@
 "use client";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { submitEnquiry, type FormState } from "./actions";
 
 export function EnquiryForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(submitEnquiry, {});
   if (state.done) return <p className="rounded-3xl bg-white p-6 text-[17px] leading-relaxed text-plum">{state.message}</p>;
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-3xl border border-line bg-white p-5">
+    <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); startTransition(() => action(data)); }} className="flex flex-col gap-4 rounded-3xl border border-line bg-white p-5">
       <h3 className="text-[19px] font-medium">Ask for a quote</h3>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       <label className="label">Your name<input name="name" required autoComplete="name" className="field" /></label>
