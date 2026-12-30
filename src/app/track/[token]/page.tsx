@@ -57,7 +57,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-6">
         <p className="text-[13px] uppercase tracking-[.16em] text-mauve">Order {o.ref} · for {o.recipient_name}</p>
-        <h1 className="anim-in mt-2 font-display text-[38px] leading-tight text-plum md:text-[52px]">{headline[o.status]}</h1>
+        <h1 className="mt-2 font-display text-[38px] leading-tight text-plum md:text-[52px]">{headline[o.status]}</h1>
 
         {!closed && (
           <ol aria-label="Order progress" className="mt-6 grid grid-cols-6 gap-1.5">

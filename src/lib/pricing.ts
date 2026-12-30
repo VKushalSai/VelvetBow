@@ -20,8 +20,8 @@ export function checkBasket(lines: BasketLine[], capacity: number, items: Map<nu
 }
 
 export type Offer = {
-  id: number; kind: "percent" | "flat" | "bogo" | "free_item"; value: number;
-  size_id: number | null; preset_id: number | null; starts_at: string; ends_at: string; active: boolean;
+  id: number; name?: string; kind: "percent" | "flat" | "bogo" | "free_item"; value: number;
+  size_ids: number[] | null; preset_id: number | null; starts_at: string; ends_at: string; active: boolean;
 };
 
 // Best automatic offer for this basket. Percent and flat offers reduce the price;
@@ -32,7 +32,7 @@ export function bestOffer(offers: Offer[], ctx: { sizeId: number; presetId: numb
   let best = { offerId: null as number | null, discount: 0 };
   for (const o of offers) {
     if (!o.active || now < Date.parse(o.starts_at) || now > Date.parse(o.ends_at)) continue;
-    if (o.size_id !== null && o.size_id !== ctx.sizeId) continue;
+    if (o.size_ids && o.size_ids.length > 0 && !o.size_ids.includes(ctx.sizeId)) continue;
     if (o.preset_id !== null && o.preset_id !== ctx.presetId) continue;
     const d = o.kind === "percent" ? Math.floor((ctx.subtotal * o.value) / 100)
             : o.kind === "flat" ? Math.min(o.value, ctx.subtotal) : 0;

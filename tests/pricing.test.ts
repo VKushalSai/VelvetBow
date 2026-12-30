@@ -25,13 +25,13 @@ test("empty basket is refused", () => {
   assert.equal(checkBasket([], 5, items).ok, false);
 });
 
-const base = { active: true, size_id: null, preset_id: null, starts_at: "2027-01-01T00:00:00Z", ends_at: "2027-01-31T00:00:00Z" };
+const base = { active: true, size_ids: null, preset_id: null, starts_at: "2027-01-01T00:00:00Z", ends_at: "2027-01-31T00:00:00Z" };
 test("best offer picks the larger discount within dates", () => {
   const offers: Offer[] = [{ ...base, id: 1, kind: "percent", value: 10 }, { ...base, id: 2, kind: "flat", value: 50000 }];
   assert.deepEqual(bestOffer(offers, { sizeId: 3, presetId: null, subtotal: 350000, now: new Date("2027-01-10") }), { offerId: 2, discount: 50000 });
 });
 test("offers outside dates or for another size don't apply", () => {
-  const offers: Offer[] = [{ ...base, id: 1, kind: "percent", value: 10, size_id: 1 }];
+  const offers: Offer[] = [{ ...base, id: 1, kind: "percent", value: 10, size_ids: [1] }];
   assert.deepEqual(bestOffer(offers, { sizeId: 3, presetId: null, subtotal: 350000, now: new Date("2027-01-10") }), { offerId: null, discount: 0 });
   assert.deepEqual(bestOffer([{ ...base, id: 2, kind: "percent", value: 10 }], { sizeId: 3, presetId: null, subtotal: 350000, now: new Date("2027-03-01") }), { offerId: null, discount: 0 });
 });

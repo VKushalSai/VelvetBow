@@ -122,16 +122,20 @@ export async function offerAdd(_: ActionResult, f: FormData): Promise<ActionResu
   if (!s(f, "name") || !(value > 0) || (kind === "percent" && value > 90)) return { error: "Name the offer and give it a sensible value." };
   const starts = s(f, "starts"), ends = s(f, "ends");
   if (!starts || !ends || ends < starts) return { error: "Choose start and end dates." };
+  const sizeIds = f.getAll("size_ids").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
   const { error } = await adminDb().from("offers").insert({
-    name: s(f, "name").slice(0, 80), kind, value, size_id: s(f, "size_id") ? Number(s(f, "size_id")) : null,
+    name: s(f, "name").slice(0, 80), kind, value,
+    size_ids: sizeIds.length > 0 ? sizeIds : null,
     starts_at: `${starts}T00:00:00+05:30`, ends_at: `${ends}T23:59:59+05:30`,
   });
-  return error ? { error: error.message } : done(["/admin/offers"], "Offer saved. It applies automatically to new requests.");
+  if (!error) revalidateTag("catalog");
+  return error ? { error: error.message } : done(["/admin/offers", "/", "/build"], "Offer saved. It shows on the website and applies automatically to new requests.");
 }
 export async function offerToggle(offerId: number, active: boolean): Promise<ActionResult> {
   await requireOwner();
   await adminDb().from("offers").update({ active }).eq("id", id(offerId));
-  return done(["/admin/offers"]);
+  revalidateTag("catalog");
+  return done(["/admin/offers", "/", "/build"]);
 }
 
 // ── Money and feedback ─────────────────────────────────────────────────

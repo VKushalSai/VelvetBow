@@ -5,7 +5,7 @@ import { WhatsAppIcon } from "./Icons";
 
 export function SiteHeader({ back }: { back?: { href: string; label: string } }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+    <header className="sticky top-0 z-30 border-b border-line bg-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         {back ? (
           <Link href={back.href} className="flex min-h-11 items-center gap-1 text-[15px] text-plum">

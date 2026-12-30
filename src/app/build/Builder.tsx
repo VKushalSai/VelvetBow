@@ -5,7 +5,7 @@ import { Basket, type Piece } from "@/components/Basket";
 import { Figure } from "@/components/Figure";
 import { rupees } from "@/lib/money";
 
-type Size = { code: string; name: string; price_paise: number; capacity: number };
+type Size = { code: string; name: string; price_paise: number; capacity: number; salePrice: number | null; saleLabel: string | null };
 type Category = { id: number; name: string };
 type Item = { id: number; category_id: number; name: string; slot_weight: number; figure_kind: string; figure_color: string };
 type Entry = { uid: number; itemId: number; leaving: boolean; fresh: boolean };
@@ -74,10 +74,13 @@ export function Builder({ sizes, categories, items, initialSize }: { sizes: Size
         <h1 className="font-display text-[40px] leading-tight text-plum">Start with a size</h1>
         <p className="mt-2 text-[16px] text-muted">Each size holds a set number of items. You&apos;ll fill it next.</p>
         <div className="mt-6 grid grid-cols-2 gap-3">
-          {sizes.map((s, i) => (
-            <button key={s.code} onClick={() => { setSizeCode(s.code); setEntries([]); }} className="anim-in rounded-2xl border-2 border-line bg-white p-5 text-left active:border-plum" style={{ animationDelay: `${i * 60}ms` }}>
+          {sizes.map((s) => (
+            <button key={s.code} onClick={() => { setSizeCode(s.code); setEntries([]); }} className="rounded-2xl border-2 border-line bg-white p-5 text-left active:border-plum">
               <span className="block font-display text-[30px] font-semibold leading-none">{s.name}</span>
-              <span className="mt-2 block text-[19px] text-plum">{rupees(s.price_paise)}</span>
+              <span className="mt-2 block text-[19px] text-plum">
+                {s.salePrice !== null ? (<><span className="mr-2 text-[15px] text-faint line-through">{rupees(s.price_paise)}</span>{rupees(s.salePrice)}</>) : rupees(s.price_paise)}
+              </span>
+              {s.saleLabel && <span className="mt-1 inline-block rounded-full bg-gold px-2.5 py-0.5 text-[12px] font-medium text-white">{s.saleLabel}</span>}
               <span className="mt-1 block text-[14px] text-muted">Holds {s.capacity} items</span>
             </button>
           ))}
@@ -100,7 +103,7 @@ export function Builder({ sizes, categories, items, initialSize }: { sizes: Size
   return (
     <div className="mx-auto max-w-6xl md:grid md:grid-cols-[1fr_360px] md:gap-8 md:px-6 md:pt-8">
       {/* Basket: sticky on phones so every tap shows the drop */}
-      <div className="sticky top-16 z-20 border-b border-line bg-cream/95 px-4 pb-2 pt-3 backdrop-blur md:static md:order-2 md:self-start md:rounded-3xl md:border md:bg-white md:p-6">
+      <div className="sticky top-16 z-20 border-b border-line bg-cream px-4 pb-2 pt-3 md:static md:order-2 md:self-start md:rounded-3xl md:border md:bg-white md:p-6">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="font-display text-[22px] font-semibold leading-tight">Your {size.name} basket</p>
@@ -145,7 +148,7 @@ export function Builder({ sizes, categories, items, initialSize }: { sizes: Size
       <div className="bottom-bar z-20 border-t border-line bg-white px-4 pt-3 md:col-span-2 md:rounded-2xl md:border">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div>
-            <p className="text-[18px] text-plum">{rupees(size.price_paise)}</p>
+            <p className="text-[18px] text-plum">{size.salePrice !== null ? (<><span className="mr-2 text-[14px] text-faint line-through">{rupees(size.price_paise)}</span>{rupees(size.salePrice)}</>) : rupees(size.price_paise)}</p>
             <p className="text-[13px] text-muted">{used === cap ? "Full and ready" : `${cap - used} spaces left`}</p>
           </div>
           <button onClick={goOn} disabled={used === 0} className="btn btn-primary flex-1 md:flex-none">Continue</button>

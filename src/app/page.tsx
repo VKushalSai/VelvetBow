@@ -4,6 +4,8 @@ import { getCatalog, getSettings } from "@/lib/catalog";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { TEL_LINK, BUSINESS_PHONE_DISPLAY } from "@/lib/public-env";
 import { HamperGrid } from "./HamperGrid";
+import { saleFor } from "@/lib/sale";
+import type { Offer } from "@/lib/pricing";
 import { EnquiryForm } from "./EnquiryForm";
 
 export const dynamic = "force-dynamic"; // data is cached in getCatalog()
@@ -16,12 +18,18 @@ const STEPS = [
 ];
 
 export default async function Home() {
-  const [{ sizes, presets }, settings] = await Promise.all([getCatalog(), getSettings()]);
+  const [{ sizes, presets, offers }, settings] = await Promise.all([getCatalog(), getSettings()]);
   const sizeById = new Map(sizes.map((s) => [s.id, s]));
   const hampers = presets.flatMap((p) => {
     const s = sizeById.get(p.size_id);
-    return s ? [{ slug: p.slug, name: p.name, description: p.description, image_url: p.image_url, sizeCode: s.code, sizeName: s.name, price: s.price_paise, capacity: s.capacity }] : [];
+    if (!s) return [];
+    const sale = saleFor(offers as Offer[], { sizeId: s.id, presetId: p.id, price: s.price_paise });
+    return [{ slug: p.slug, name: p.name, description: p.description, image_url: p.image_url, sizeCode: s.code, sizeName: s.name, price: s.price_paise, capacity: s.capacity,
+      salePrice: sale?.discounted ? sale.price : null, saleLabel: sale?.label ?? null }];
   });
+  const now = Date.now();
+  const live = (offers as Offer[]).filter((o) => o.active && now >= Date.parse(o.starts_at) && now <= Date.parse(o.ends_at));
+  const endsOn = (t: string) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
   return (
     <>
@@ -32,7 +40,7 @@ export default async function Home() {
           <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-t-[200px] rounded-b-3xl md:order-2">
             <Image src="/images/hero.jpg" alt="Wicker basket with pineapple, pear, grapes and pink carnations" fill priority sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
           </div>
-          <div className="anim-in md:order-1">
+          <div className="md:order-1">
             <p className="text-[13px] uppercase tracking-[.18em] text-mauve">Curated signature hampers · Chennai</p>
             <h1 className="mt-3 font-display text-[46px] font-medium leading-[1.02] text-plum md:text-[68px]">Thoughtfully curated.<br /><em>Beautifully delivered.</em></h1>
             <p className="mt-4 text-[17px] leading-relaxed text-muted md:text-[19px]">Every basket is made by hand, to order, for one person. We take only a few each week, so yours gets the time it deserves.</p>
@@ -62,7 +70,12 @@ export default async function Home() {
         <section id="hampers" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 md:px-6">
           <h2 className="font-display text-[36px] leading-tight text-plum md:text-[48px]">Signature hampers</h2>
           <p className="mb-5 mt-1 text-[16px] text-muted">Four sizes. Each one made fresh after you order.</p>
-          <HamperGrid hampers={hampers} sizes={sizes.map((s) => ({ code: s.code, name: s.name, price: s.price_paise }))} />
+          {live.length > 0 && (
+            <div className="mb-5 rounded-2xl bg-gold/10 px-4 py-3 text-[15px] text-[#6B4A12]">
+              <span className="font-medium">{live.map((o) => o.name).join(" · ")}</span> is on until {endsOn(live.map((o) => o.ends_at).sort().at(-1)!)}. Prices below already include it.
+            </div>
+          )}
+          <HamperGrid hampers={hampers} sizes={sizes.map((s) => ({ code: s.code, name: s.name }))} />
         </section>
 
         <section className="bg-plum px-4 py-12 text-white md:px-6">

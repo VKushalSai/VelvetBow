@@ -8,6 +8,7 @@ export type Item = {
   id: number; category_id: number; name: string; slot_weight: number; figure_kind: string; figure_color: string;
   available_from_month: number | null; available_to_month: number | null;
 };
+export type PublicOffer = { id: number; name: string; kind: "percent" | "flat" | "bogo" | "free_item"; value: number; size_ids: number[] | null; preset_id: number | null; starts_at: string; ends_at: string; active: boolean };
 export type Preset = {
   id: number; slug: string; name: string; size_id: number; description: string | null; image_url: string | null;
   vessel: string | null; sort: number; items: { item_id: number; qty: number }[];
@@ -24,15 +25,16 @@ function inSeason(i: Item, month: number): boolean {
 async function loadCatalog() {
   const db = adminDb();
   const month = Number(new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", month: "numeric" }).format(new Date()));
-  const [sizes, categories, items, presets, presetItems] = await Promise.all([
+  const [sizes, categories, items, presets, presetItems, offers] = await Promise.all([
     db.from("basket_sizes").select("id, code, name, price_paise, capacity, vessel, sort").eq("active", true).order("sort"),
     db.from("categories").select("id, name, sort").eq("active", true).order("sort"),
     db.from("items").select("id, category_id, name, slot_weight, figure_kind, figure_color, available_from_month, available_to_month")
       .eq("active", true).eq("archived", false).order("name"),
     db.from("presets").select("id, slug, name, size_id, description, image_url, vessel, sort").eq("active", true).order("sort"),
     db.from("preset_items").select("preset_id, item_id, qty"),
+    db.from("offers").select("id, name, kind, value, size_ids, preset_id, starts_at, ends_at, active").eq("active", true).is("code", null),
   ]);
-  for (const r of [sizes, categories, items, presets, presetItems]) if (r.error) throw r.error;
+  for (const r of [sizes, categories, items, presets, presetItems, offers]) if (r.error) throw r.error;
   const liveItems = (items.data as Item[]).filter((i) => inSeason(i, month));
   const byPreset = new Map<number, { item_id: number; qty: number }[]>();
   for (const pi of presetItems.data as { preset_id: number; item_id: number; qty: number }[]) {
@@ -41,6 +43,7 @@ async function loadCatalog() {
   return {
     sizes: sizes.data as Size[],
     categories: categories.data as Category[],
+    offers: (offers.data ?? []) as PublicOffer[],
     items: liveItems,
     presets: (presets.data as Omit<Preset, "items">[]).map((p) => ({ ...p, items: byPreset.get(p.id) ?? [] })),
   };
