@@ -7,7 +7,7 @@ import type { Stage } from "@/lib/orders";
 
 type O = { id: number; ref: string; status: string; rush: boolean; phoneOrder: boolean; title: string; who: string; customerPhone: string;
   recipientPhone: string | null; when: string; daysAway: number; address: string; paid: boolean; total: string; payBy: string;
-  items: string[]; card: string | null; note: string | null; ownerNote: string; changes: { id: number; text: string }[] };
+  items: string[]; card: string | null; note: string | null; ownerNote: string; payLink: string | null; changes: { id: number; text: string }[] };
 
 const STAGES: { key: Stage; label: string }[] = [
   { key: "prepping", label: "Prepping" }, { key: "arranging", label: "Arranging" }, { key: "shipping", label: "On the way" }, { key: "delivered", label: "Delivered" },
@@ -17,6 +17,11 @@ const ORDER = ["accepted", "prepping", "arranging", "shipping", "delivered"];
 export function OrderCard({ o }: { o: O }) {
   const { pending, msg, run } = useAct();
   const [cancelling, setCancelling] = useState(false);
+  const [copied, setCopied] = useState(false);
+  async function copyLink() {
+    if (!o.payLink) return;
+    try { await navigator.clipboard.writeText(o.payLink); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt("Copy the payment link", o.payLink); }
+  }
   const at = ORDER.indexOf(o.status);
   return (
     <article className="rounded-3xl bg-white p-5">
@@ -41,7 +46,17 @@ export function OrderCard({ o }: { o: O }) {
           );
         })}
       </div>
-      {!o.paid && o.status === "accepted" && <p className="mt-2 text-[13px] text-muted">Prepping unlocks when they pay.</p>}
+      {!o.paid && o.status === "accepted" && (
+        <div className="mt-2 flex flex-col gap-2">
+          <p className="text-[13px] text-muted">Prepping unlocks when they pay.</p>
+          {o.payLink && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={copyLink} className="btn btn-soft min-h-10 text-[14px]">{copied ? "Copied" : "Copy payment link"}</button>
+              <a href={o.payLink} target="_blank" rel="noopener noreferrer" className="btn btn-soft min-h-10 text-[14px]">Open link</a>
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-3"><Note msg={msg} /></div>
 
       {o.changes.map((c) => <ChangeRow key={c.id} id={c.id} text={c.text} />)}

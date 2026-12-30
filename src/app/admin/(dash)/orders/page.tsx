@@ -6,7 +6,7 @@ import { OrderCard } from "./OrderCard";
 
 export default async function Orders() {
   const { data } = await adminDb().from("orders")
-    .select("id, ref, status, is_rush, source, delivery_date, delivery_slot, recipient_name, recipient_phone, address_line, pincode, card_message, customer_note, owner_note, total_paise, paid_at, pay_by, customers(name, phone), basket_sizes(name), presets(name), order_items(item_name, qty), order_changes(id, request_text, status, extra_paise, created_at)")
+    .select("id, ref, status, is_rush, source, delivery_date, delivery_slot, recipient_name, recipient_phone, address_line, pincode, card_message, customer_note, owner_note, total_paise, paid_at, pay_by, payment_link_url, customers(name, phone), basket_sizes(name), presets(name), order_items(item_name, qty), order_changes(id, request_text, status, extra_paise, created_at)")
     .in("status", ["accepted", "prepping", "arranging", "shipping"]).order("delivery_date");
   const rows = (data ?? []) as unknown as {
     id: number; ref: string; status: string; is_rush: boolean; source: string; delivery_date: string; delivery_slot: string | null;
@@ -31,7 +31,7 @@ export default async function Orders() {
               when: `${prettyDate(o.delivery_date)}${o.delivery_slot ? ", " + o.delivery_slot : ""}`, daysAway: days,
               address: `${o.address_line}, ${o.pincode}`, paid: Boolean(o.paid_at), total: rupees(o.total_paise),
               payBy: o.pay_by ? prettyDate(o.pay_by) : "", items: o.order_items.map((i) => `${i.item_name}${i.qty > 1 ? " × " + i.qty : ""}`),
-              card: o.card_message, note: o.customer_note, ownerNote: o.owner_note ?? "",
+              card: o.card_message, note: o.customer_note, ownerNote: o.owner_note ?? "", payLink: o.payment_link_url ?? null,
               changes: o.order_changes.filter((c) => c.status === "requested").map((c) => ({ id: c.id, text: c.request_text })),
             }} />
           );
