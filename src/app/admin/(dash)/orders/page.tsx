@@ -11,7 +11,7 @@ export default async function Orders() {
   const rows = (data ?? []) as unknown as {
     id: number; ref: string; status: string; is_rush: boolean; source: string; delivery_date: string; delivery_slot: string | null;
     recipient_name: string; recipient_phone: string | null; address_line: string; pincode: string; card_message: string | null;
-    customer_note: string | null; owner_note: string | null; total_paise: number; paid_at: string | null; pay_by: string | null;
+    customer_note: string | null; owner_note: string | null; total_paise: number; paid_at: string | null; pay_by: string | null; payment_link_url: string | null;
     customers: { name: string; phone: string }; basket_sizes: { name: string }; presets: { name: string } | null;
     order_items: { item_name: string; qty: number }[]; order_changes: { id: number; request_text: string; status: string; extra_paise: number }[];
   }[];
