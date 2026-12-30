@@ -1,14 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminDb } from "@/lib/supabase/admin";
+import { testPaymentsAllowed } from "@/lib/razorpay";
 import { recordPayment, loadOrder, trackUrl } from "@/lib/orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Local development only: "pays" a fake payment link so the whole flow can be tried
-// without Razorpay keys. Returns 404 in production.
+// Test mode only: "pays" a fake payment link so the whole flow can be tried without
+// Razorpay keys. Returns 404 once real keys are set or TEST_PAYMENTS is not "true" in production.
 export async function GET(req: NextRequest) {
-  if (process.env.NODE_ENV === "production") return new NextResponse("Not found", { status: 404 });
+  if (!testPaymentsAllowed()) return new NextResponse("Not found", { status: 404 });
   const link = req.nextUrl.searchParams.get("link") ?? "";
   if (!link.startsWith("plink_dev_")) return new NextResponse("Not found", { status: 404 });
   const { data: pay } = await adminDb().from("payments").select("order_id, amount_paise").eq("provider_link_id", link).maybeSingle();

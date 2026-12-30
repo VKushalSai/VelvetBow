@@ -8,6 +8,13 @@ export function razorpayConfigured(): boolean {
   return Boolean(e.RAZORPAY_KEY_ID && e.RAZORPAY_KEY_SECRET);
 }
 
+// Fake payments (no money moves) are allowed only when Razorpay keys are NOT set
+// and TEST_PAYMENTS=true is set on purpose (always in local dev). Setting real keys switches this off.
+export function testPaymentsAllowed(): boolean {
+  if (razorpayConfigured()) return false;
+  return process.env.NODE_ENV !== "production" || process.env.TEST_PAYMENTS === "true";
+}
+
 async function call<T>(path: string, body: unknown): Promise<T> {
   const e = env();
   const res = await fetch(API + path, {
@@ -34,8 +41,8 @@ export async function createPaymentLink(input: {
   callbackUrl: string; notes: Record<string, string>;
 }): Promise<PaymentLink> {
   if (!razorpayConfigured()) {
-    if (process.env.NODE_ENV === "production") throw new Error("Razorpay keys are not set.");
-    // Local development without keys: a fake link that /dev/pay can "pay".
+    if (!testPaymentsAllowed()) throw new Error("Razorpay keys are not set.");
+    // Test mode without keys: a fake link that /dev/pay can "pay".
     const id = "plink_dev_" + Math.random().toString(36).slice(2, 10);
     return { id, short_url: `${env().NEXT_PUBLIC_SITE_URL}/dev/pay?link=${id}`, status: "created" };
   }
@@ -57,7 +64,7 @@ export async function createPaymentLink(input: {
 
 export async function refundPayment(paymentId: string, amountPaise: number, notes: Record<string, string>) {
   if (!razorpayConfigured()) {
-    if (process.env.NODE_ENV === "production") throw new Error("Razorpay keys are not set.");
+    if (!testPaymentsAllowed()) throw new Error("Razorpay keys are not set.");
     return { id: "rfnd_dev_" + Math.random().toString(36).slice(2, 10), status: "processed" };
   }
   return call<{ id: string; status: string }>(`/payments/${encodeURIComponent(paymentId)}/refund`, {
