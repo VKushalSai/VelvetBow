@@ -72,8 +72,28 @@ export async function shoppingAdd(_: ActionResult, f: FormData): Promise<ActionR
   const label = s(f, "label");
   if (!label) return { error: "What do you need to buy?" };
   const qty = Number(s(f, "qty") || 1);
-  await adminDb().from("shopping_lines").insert({ label: label.slice(0, 120), qty: qty > 0 ? qty : 1, unit: s(f, "unit").slice(0, 20) || null, category: "Added by you", sort: 1 });
-  return done(["/admin/shopping"]);
+  const orderId = Number(s(f, "order_id"));
+  await adminDb().from("shopping_lines").insert({
+    label: label.slice(0, 120), qty: qty > 0 ? qty : 1, category: "Added by you", sort: 1,
+    order_id: Number.isInteger(orderId) && orderId > 0 ? orderId : null,
+  });
+  return done(["/admin/shopping"], "Added.");
+}
+// Ticking an item: how many she bought and what it cost. Logged as spending for the month.
+export async function shoppingBuy(lineId: number, qty: number, rupees: string): Promise<ActionResult> {
+  await requireOwner();
+  const q = z.number().positive().max(9999).safeParse(qty);
+  if (!q.success) return { error: "Enter how many you bought." };
+  await adminDb().from("shopping_lines").update({ bought: true, qty: q.data }).eq("id", id(lineId));
+  const r = await shoppingSpend(lineId, rupees || "0");
+  return r.error ? r : done(["/admin/shopping", "/admin/month"]);
+}
+// Un-ticking: back on the list, and the cost is taken out of the month.
+export async function shoppingUnbuy(lineId: number): Promise<ActionResult> {
+  await requireOwner();
+  await adminDb().from("shopping_lines").update({ bought: false }).eq("id", id(lineId));
+  await adminDb().from("expenses").delete().eq("shopping_line_id", id(lineId));
+  return done(["/admin/shopping", "/admin/month"]);
 }
 // Spending on a line is stored as an expense, so it flows into the monthly summary.
 export async function shoppingSpend(lineId: number, rupees: string): Promise<ActionResult> {

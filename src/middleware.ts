@@ -15,7 +15,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await db.auth.getUser();
+  // Checks the signed token locally instead of asking the server on every tap.
+  const { data } = await db.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
   const open = ["/admin/login", "/admin/verify"].some((p) => req.nextUrl.pathname.startsWith(p));
   if (!user && !open) return NextResponse.redirect(new URL("/admin/login", req.url));
   return res;

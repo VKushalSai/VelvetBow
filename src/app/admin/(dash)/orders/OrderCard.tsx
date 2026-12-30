@@ -13,6 +13,18 @@ const STAGES: { key: Stage; label: string }[] = [
   { key: "prepping", label: "Prepping" }, { key: "arranging", label: "Arranging" }, { key: "shipping", label: "On the way" }, { key: "delivered", label: "Delivered" },
 ];
 const ORDER = ["accepted", "prepping", "arranging", "shipping", "delivered"];
+const CONFIRM: Record<string, string> = {
+  prepping: "Starts preparing this order. The customer gets a WhatsApp.",
+  arranging: "You are putting the basket together. From now on they can send change requests.",
+  shipping: "Marks it as on the way. The customer gets a WhatsApp.",
+  delivered: "Marks it delivered and closes the order. The customer is asked for a rating.",
+};
+const NEXT_STEP: Record<string, string> = {
+  accepted: "Waiting for the customer to pay. Prepping unlocks the moment they do.",
+  prepping: "Buy the items (see the Shopping tab). When you start putting it together, tap Arranging.",
+  arranging: "Assemble the basket. When it leaves, tap On the way.",
+  shipping: "When it reaches them, tap Delivered.",
+};
 
 export function OrderCard({ o }: { o: O }) {
   const { pending, msg, run } = useAct();
@@ -22,7 +34,15 @@ export function OrderCard({ o }: { o: O }) {
     if (!o.payLink) return;
     try { await navigator.clipboard.writeText(o.payLink); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt("Copy the payment link", o.payLink); }
   }
-  const at = ORDER.indexOf(o.status);
+  // The card moves the moment you confirm; if the server says no, it moves back.
+  const [local, setLocal] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Stage | null>(null);
+  const status = local ?? o.status;
+  const at = ORDER.indexOf(status);
+  const move = (to: Stage) => {
+    setAsking(null); setLocal(to);
+    run(async () => { const r = await stageAction(o.id, to); if (r.error) setLocal(null); return r; });
+  };
   return (
     <article className="rounded-3xl bg-white p-5">
       <div className="flex items-start justify-between gap-3">
@@ -39,16 +59,27 @@ export function OrderCard({ o }: { o: O }) {
         {STAGES.map((s, i) => {
           const idx = i + 1, locked = s.key === "prepping" && !o.paid, current = idx === at, done = idx < at, next = idx === at + 1;
           return (
-            <button key={s.key} disabled={pending || locked || !next} onClick={() => run(() => stageAction(o.id, s.key))}
+            <button key={s.key} disabled={pending || locked || !next} onClick={() => setAsking(s.key)}
               className={`min-h-12 rounded-xl border-[1.5px] px-1 text-[13px] leading-tight ${current ? "border-plum bg-plum text-white" : done ? "border-plum-soft bg-plum-soft text-plum" : next && !locked ? "border-plum text-plum" : "border-line text-faint"}`}>
               {s.label}
             </button>
           );
         })}
       </div>
-      {!o.paid && o.status === "accepted" && (
+      {asking && (
+        <div role="alertdialog" aria-label="Confirm" className="mt-3 rounded-2xl bg-plum-soft p-3 text-[14px]">
+          <p className="font-medium text-plum">Move to {STAGES.find((x) => x.key === asking)?.label}?</p>
+          <p className="mt-1 text-muted">{CONFIRM[asking]}</p>
+          <div className="mt-3 flex gap-2">
+            <button onClick={() => setAsking(null)} className="btn btn-soft min-h-11 flex-1">Not yet</button>
+            <button onClick={() => move(asking)} className="btn btn-primary min-h-11 flex-1">Yes, move</button>
+          </div>
+        </div>
+      )}
+      {NEXT_STEP[status] && !asking && <p className="mt-3 rounded-xl bg-[#F7F3F6] px-3 py-2 text-[14px] text-plum"><span className="font-medium">Next: </span>{NEXT_STEP[status]}</p>}
+      {pending && <p role="status" className="mt-2 text-[13px] text-muted">Saving…</p>}
+      {!o.paid && status === "accepted" && (
         <div className="mt-2 flex flex-col gap-2">
-          <p className="text-[13px] text-muted">Prepping unlocks when they pay.</p>
           {o.payLink && (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={copyLink} className="btn btn-soft min-h-10 text-[14px]">{copied ? "Copied" : "Copy payment link"}</button>
@@ -75,7 +106,7 @@ export function OrderCard({ o }: { o: O }) {
           <label className="label">Your private note
             <textarea defaultValue={o.ownerNote} rows={2} className="field" onBlur={(e) => e.target.value !== o.ownerNote && run(() => ownerNoteAction(o.id, e.target.value))} />
           </label>
-          {["accepted", "prepping"].includes(o.status) && (cancelling ? (
+          {["accepted", "prepping"].includes(status) && (cancelling ? (
             <form onSubmit={(e) => { e.preventDefault(); const reason = String(new FormData(e.currentTarget).get("reason")); run(() => ownerCancelAction(o.id, reason)); }} className="flex flex-col gap-2 rounded-xl border border-line p-3">
               <label className="label">Reason (shown to the customer)<input name="reason" className="field" placeholder="We can't source lilies this week" /></label>
               <p>{o.paid ? "They'll get a full refund." : "Nothing was charged."}</p>

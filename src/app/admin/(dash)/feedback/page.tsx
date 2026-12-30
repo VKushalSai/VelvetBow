@@ -1,3 +1,4 @@
+import { adminRef } from "@/lib/ref";
 import { adminDb } from "@/lib/supabase/admin";
 import { prettyDateTime } from "@/lib/dates";
 import { Title } from "../ui";
@@ -19,7 +20,7 @@ export default async function Feedback() {
                 <p className="text-[16px] font-medium">{f.customer} · {f.basket}</p>
                 <span className="shrink-0 text-[18px] text-gold" aria-label={`${f.rating} out of 5`}>{"★".repeat(f.rating)}<span className="text-[#D9CAD6]">{"★".repeat(5 - f.rating)}</span></span>
               </div>
-              <p className="text-[13px] text-faint">{f.ref} · {prettyDateTime(f.created_at)}</p>
+              <p className="text-[13px] text-faint">{adminRef(f.ref, f.customer)} · {prettyDateTime(f.created_at)}</p>
               {f.comment && <p className="mt-2 text-[15px] leading-relaxed">{f.comment}</p>}
               {f.rating <= 3 && (
                 <div className="mt-3 flex flex-wrap gap-2">

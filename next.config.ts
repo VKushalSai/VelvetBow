@@ -18,6 +18,8 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Going back to a page you just opened is instant; actions still refresh what they change.
+  experimental: { staleTimes: { dynamic: 30, static: 180 } },
   async headers() {
     return [
       {

@@ -7,8 +7,10 @@ export const metadata: Metadata = { title: "Dashboard", robots: { index: false, 
 export const dynamic = "force-dynamic";
 
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
-  await requireOwner();
-  const { count } = await adminDb().from("orders").select("id", { count: "exact", head: true }).eq("status", "requested");
+  const [, { count }] = await Promise.all([
+    requireOwner(),
+    adminDb().from("orders").select("id", { count: "exact", head: true }).eq("status", "requested"),
+  ]);
   return (
     <div className="min-h-dvh bg-[#F7F3F6] md:flex">
       <AdminNav requests={count ?? 0} />

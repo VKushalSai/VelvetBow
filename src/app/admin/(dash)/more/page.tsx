@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Title } from "../ui";
 
 const LINKS = [
+  ["/admin/orders/history", "Order history", "Every finished order, with totals and what sells best"],
   ["/admin/new", "Phone or rush order", "For orders agreed on a call"],
   ["/admin/items", "Items & options", "Add, hide or remove what customers can pick"],
   ["/admin/offers", "Offers", "Festival discounts with dates"],

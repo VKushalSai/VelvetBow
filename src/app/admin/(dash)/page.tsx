@@ -3,6 +3,7 @@ import { rupees } from "@/lib/money";
 import { hoursLeft, prettyDate } from "@/lib/dates";
 import { Title } from "./ui";
 import { RequestCard } from "./RequestCard";
+import { adminRef } from "@/lib/ref";
 
 export default async function Requests() {
   const db = adminDb();
@@ -25,7 +26,7 @@ export default async function Requests() {
       <div className="flex flex-col gap-4">
         {rows.map((r) => (
           <RequestCard key={r.id} r={{
-            id: r.id, ref: r.ref, title: `${r.presets?.name ?? "Build your own"} · ${r.basket_sizes.name}`,
+            id: r.id, ref: adminRef(r.ref, r.customers.name), title: `${r.presets?.name ?? "Build your own"} · ${r.basket_sizes.name}`,
             who: `${r.customers.name} for ${r.recipient_name}`, phone: r.customers.phone,
             date: `${prettyDate(r.delivery_date)}${r.delivery_slot ? ", " + r.delivery_slot : ""} · ${r.pincode}`,
             total: rupees(r.total_paise), hours: hoursLeft(r.respond_by), note: r.customer_note, card: r.card_message, call: r.call_requested,
